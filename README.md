@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Release Vault
 
-## Getting Started
+A full-stack Next.js application for managing software releases, tracking deployment checklists, and monitoring launch statuses. Built with React Server Components, Server Actions, Prisma, and Neon PostgreSQL.
 
-First, run the development server:
+## 🚀 Local Setup Instructions
 
+Follow these steps to run the project locally on your machine.
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18.17 or higher)
+- A PostgreSQL database (e.g., [Neon.tech](https://neon.tech/))
+
+### 1. Install Dependencies
+Open your terminal in the project directory and run:
 ```bash
+npm install
+2. Configure Environment Variables
+Create a .env file in the root of your project and add your PostgreSQL connection string:
+
+Code snippet
+DATABASE_URL="postgresql://<user>:<password>@<host>/<database>?sslmode=require"
+
+
+3. Setup Database
+Generate the Prisma client and push the schema to your database:
+
+Bash
+npx prisma generate
+npx prisma db push
+4. Start the Development Server
+Bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Open http://localhost:3000 in your browser to view the application.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+🗄️ Database Schema
+The application uses Prisma ORM to manage the database. Below is the core schema (prisma/schema.prisma):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Code snippet
+generator client {
+  provider = "prisma-client-js"
+}
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
-## Learn More
+model Release {
+  id             String        @id @default(cuid())
+  name           String  
+  date           DateTime
+  status         ReleaseStatus @default(PLANNED)
+  additionalInfo String?
 
-To learn more about Next.js, take a look at the following resources:
+  // An array of numbers representing which steps (1-7) are completed
+  completedSteps Int[]         @default([])
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+  createdAt      DateTime      @default(now())
+}
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+enum ReleaseStatus{
+  PLANNED
+  ONGOING 
+  DONE
+}
+🔌 API / Server Actions
+Because this project utilizes modern Next.js 14+ App Router architecture, it relies on React Server Actions and direct Server Component fetching instead of traditional REST /api routes. These function as the internal API for the application:
 
-## Deploy on Vercel
+Data Fetching (Server Components)
+GET / (Vault): Fetches all release records ordered by creation date using db.release.findMany().
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+GET /[id] (Release Detail): Fetches a single release and its checklist data by ID using db.release.findUnique().
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Mutations (Server Actions in actions/releaseActions.ts)
+Action	Parameters	Description
+createRelease		Validates user input and creates a new release. Initializes with a PLANNED status and an empty checklist.
+toggleReleaseStep	
+id: string
+stepNumber: number
+isCompleted: boolean
+
+Adds or removes a specific launch step from the completedSteps array. Auto-derives the overall status (PLANNED, ONGOING, or DONE) based on checklist progress.
+deleteRelease	id: string	Permanently deletes a release by its ID, revalidates the cache, and redirects the user back to the home dashboard.
+
+
+

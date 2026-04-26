@@ -1,0 +1,28 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Release {
+id   String   @id @default(cuid())
+name  String  
+date  DateTime
+status ReleaseStatus @default(PLANNED)
+additionalInfo String?
+
+// THE KEY: An array of numbers representing which steps (1-7) are done
+ completedSteps Int[]   @default([])
+
+createdAt DateTime  @default(now())
+}
+
+enum ReleaseStatus{
+  PLANNED
+  ONGOING 
+  DONE
+}
